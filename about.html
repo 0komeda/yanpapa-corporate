@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ja">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <!-- セキュリティヘッダー（index.html と同じ設定） -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self';
+                 img-src 'self' https: data: https://*.githubusercontent.com https://github.com;
+                 script-src 'self';
+                 style-src 'self' 'unsafe-inline';
+                 connect-src 'self';
+                 font-src 'self';
+                 object-src 'none';
+                 base-uri 'self';
+                 form-action 'none';
+                 upgrade-insecure-requests;
+                 block-all-mixed-content">
+  <meta http-equiv="Permissions-Policy" content="accelerometer=(), camera=(), geolocation=(), gyroscope=(),
+                 magnetometer=(), microphone=(), payment=(), usb=()">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta http-equiv="Strict-Transport-Security" content="max-age=31536000; includeSubDomains">
+  <meta name="referrer" content="no-referrer">
+
+  <title>サイトについて｜私のギャラリー</title>
+  <meta name="description" content="ギャラリーの紹介と、作品の見方・探し方のご案内" />
+  <link rel="stylesheet" href="styles.css" crossorigin="anonymous">
+  <meta property="og:title" content="サイトについて｜私のギャラリー" />
+  <meta property="og:description" content="ギャラリーの紹介と、作品の見方・探し方のご案内" />
+  <meta property="og:type" content="website" />
+
+  <style>
+    /* about ページ専用の読みやすさ調整（このファイルだけで完結させるため内側に記述） */
+    .about { max-width: 720px; line-height: 1.8; }
+    .about h2 { margin: 2em 0 0.6em; font-size: 1.25rem; }
+    .about h2:first-child { margin-top: 1em; }
+    .about ol, .about ul { padding-left: 1.4em; }
+    .about li { margin-bottom: 0.6em; }
+  </style>
+</head>
+
+<body>
+  <header class="site-header" role="banner">
+    <h1><a href="./" rel="noopener">私のギャラリー</a></h1>
+    <nav>
+      <a href="./" rel="noopener">ギャラリー</a>
+      <a href="about.html" rel="noopener" aria-current="page">サイトについて</a>
+    </nav>
+  </header>
+
+  <main id="main" role="main" class="about">
+    <section aria-labelledby="about-gallery">
+      <h2 id="about-gallery">このギャラリーについて</h2>
+      <p>
+        オリジナルのイラスト作品を集めたギャラリーです。
+        作品は写真のように並んだカードで表示され、新しく追加された作品ほど上に並びます。
+      </p>
+      <p>
+        <a href="./">ギャラリーを見る</a>
+      </p>
+    </section>
+
+    <section aria-labelledby="how-to-view">
+      <h2 id="how-to-view">作品の見方</h2>
+      <ol>
+        <li>
+          <strong>一覧を眺める</strong><br>
+          各カードには、作品の画像・タイトル・日付・タグ（<code>#水彩</code> のような目印）が表示されます。
+        </li>
+        <li>
+          <strong>大きく見る</strong><br>
+          気になる作品をクリック（スマートフォンではタップ）すると、大きな画像が新しいタブで開きます。
+        </li>
+        <li>
+          <strong>探す</strong><br>
+          ページ上部の検索ボックスに、作品のタイトルやタグの一部を入力すると、該当する作品だけが表示されます。
+        </li>
+        <li>
+          <strong>月で絞り込む</strong><br>
+          「すべての期間」のメニューから月を選ぶと、その月に追加された作品だけが表示されます。
+        </li>
+        <li>
+          <strong>並び替える</strong><br>
+          「新しい順」「古い順」を切り替えて、見たい順番に並べ替えられます。
+        </li>
+        <li>
+          <strong>絞り込みをやめる</strong><br>
+          検索や月の指定をしているときは、「絞り込みを解除」ボタンが表示されます。押すと、すべての作品の表示に戻ります。
+          一覧の上には、表示されている作品の数も出ています。
+        </li>
+      </ol>
+    </section>
+
+    <section aria-labelledby="about-tags">
+      <h2 id="about-tags">タグについて</h2>
+      <p>
+        タグは作品の特徴を表す言葉です。
+        同じタグを持つ作品を探したいときは、検索ボックスにそのタグ（<code>#</code> は付けなくて大丈夫です）を入力してください。
+      </p>
+    </section>
+
+    <section aria-labelledby="about-update">
+      <h2 id="about-update">更新について</h2>
+      <p>
+        作品は随時追加していきます。ときどきのぞいてもらえるとうれしいです。
+      </p>
+    </section>
+
+    <p>
+      <a href="./">← ギャラリーへ戻る</a>
+    </p>
+  </main>
+
+  <footer class="site-footer">
+    <small>© yanpapa. All rights reserved.</small>
+  </footer>
+</body>
+
+</html>

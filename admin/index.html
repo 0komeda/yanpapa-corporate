@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="ja">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ギャラリー管理画面</title>
+  <link rel="stylesheet" href="../styles.css" crossorigin="anonymous">
+  <meta name="robots" content="noindex">
+  <style>
+    .view-section {
+      display: none;
+    }
+
+    .active-view {
+      display: block;
+    }
+
+    /* Header with buttons */
+    .view-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .action-group {
+      display: flex;
+      gap: 12px;
+    }
+
+    /* List styling */
+    #issue-list {
+      list-style: none;
+      padding: 0;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      background: white;
+    }
+
+    .issue-item {
+      padding: 15px;
+      border-bottom: 1px solid #eee;
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      cursor: pointer;
+    }
+
+    .issue-item:last-child {
+      border-bottom: none;
+    }
+
+    .issue-item:hover {
+      background: #f9f9f9;
+    }
+
+    .issue-item input[type="radio"] {
+      width: 20px;
+      height: 20px;
+      cursor: pointer;
+    }
+
+    .issue-info {
+      flex: 1;
+    }
+
+    .issue-number {
+      color: #888;
+      font-size: 0.9em;
+      margin-right: 8px;
+    }
+
+    /* Editor styling */
+    .editor-container {
+      background: white;
+      padding: 24px;
+      border-radius: 8px;
+      border: 1px solid #ddd;
+      max-width: 800px;
+      margin: 0 auto;
+    }
+
+    /* Button variants */
+    .btn {
+      padding: 8px 16px;
+      border-radius: 4px;
+      font-weight: bold;
+      cursor: pointer;
+      border: 1px solid #ccc;
+      transition: all 0.2s;
+    }
+
+    .btn-primary {
+      background: #007bff;
+      color: white;
+      border: none;
+    }
+
+    .btn-primary:hover {
+      background: #0056b3;
+    }
+
+    .btn-danger {
+      background: #fff0f0;
+      color: #c00;
+      border-color: #ecc;
+    }
+
+    .btn-danger:hover {
+      background: #fee2e2;
+    }
+
+    .btn-secondary {
+      background: #f8f9fa;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+
+<body>
+  <header class="site-header" role="banner">
+    <h1>ギャラリー管理画面</h1>
+    <nav>
+      <a href="../" rel="noopener">ギャラリーを見る</a>
+    </nav>
+  </header>
+
+  <main style="max-width: 1000px; margin: 0 auto; padding: 20px;">
+
+    <!-- 1. Auth View -->
+    <section id="view-auth" class="view-section active-view">
+      <div style="background: white; padding: 30px; border: 1px solid #ddd; border-radius: 8px;">
+        <h2 style="margin-top:0;">プロジェクトを接続</h2>
+        <p style="color: #666; margin-bottom: 24px;">
+          画像を管理するために、GitHubの認証トークンを入力してください。
+        </p>
+
+        <label style="display:block; margin-bottom: 20px;">
+          <strong>認証トークン (GitHub Token)</strong><br>
+          <input type="password" id="gh-token" style="width: 100%; max-width: 500px; padding: 10px; margin-top:8px;"
+            placeholder="ghp_...">
+          <br><small style="color:#888;">設定 -> Developer settings -> Personal access tokens から発行したものを使用します。</small>
+        </label>
+
+        <button id="btn-connect" class="btn btn-primary" style="padding: 12px 24px;">管理画面に入る</button>
+      </div>
+    </section>
+
+    <!-- 2. List View -->
+    <section id="view-list" class="view-section">
+      <div class="view-header">
+        <h2 style="margin:0;">作品一覧</h2>
+        <div class="action-group">
+          <button id="btn-reload" class="btn btn-secondary">更新</button>
+          <button id="btn-go-add" class="btn btn-primary">+ 新規作品を追加</button>
+        </div>
+      </div>
+
+      <!-- Action Bar for selection -->
+      <div
+        style="background: #f1f3f5; padding: 10px 15px; border-radius: 4px 4px 0 0; border: 1px solid #ddd; border-bottom: none; display: flex; justify-content: flex-end; gap: 10px;">
+        <span style="margin-right: auto; line-height: 32px; color: #555;">作品を選択して操作してください：</span>
+        <button id="btn-go-edit" class="btn btn-secondary" disabled>選択した作品を編集</button>
+        <button id="btn-delete" class="btn btn-danger" disabled>選択した作品を削除</button>
+      </div>
+
+      <ul id="issue-list">
+        <li style="padding:40px; text-align:center; color:#888;">作品を読み込み中...</li>
+      </ul>
+    </section>
+
+    <!-- 3. Editor View -->
+    <section id="view-editor" class="view-section">
+      <div class="view-header">
+        <h2 id="editor-title">作品の登録</h2>
+        <button id="btn-back" class="btn btn-secondary">一覧へ戻る</button>
+      </div>
+
+      <div class="editor-container">
+        <form id="editor-form" style="display: flex; flex-direction: column; gap: 20px;">
+          <input type="hidden" id="edit-number">
+
+          <label>
+            <strong>タイトル <span style="color:red">*</span></strong><br>
+            <input type="text" id="ed-title" required
+              style="width: 100%; padding: 10px; box-sizing: border-box; margin-top:5px;" placeholder="作品のタイトルを入力">
+          </label>
+
+          <label>
+            <strong>制作日</strong><br>
+            <input type="date" id="ed-date" style="width: 100%; padding: 10px; box-sizing: border-box; margin-top:5px;">
+          </label>
+
+          <label>
+            <strong>タグ</strong> <small>（カンマ区切り）</small><br>
+            <input type="text" id="ed-tags" placeholder="例: イラスト, オリジナル, 2024"
+              style="width: 100%; padding: 10px; box-sizing: border-box; margin-top:5px;">
+          </label>
+
+          <label>
+            <strong>画像</strong><br>
+            <div id="drop-zone"
+              style="border: 2px dashed #ccc; padding: 30px; text-align: center; cursor: pointer; background: #fafafa; border-radius: 8px; margin-top:5px;">
+              <p style="margin:0; color:#666;">画像をここにドラッグ＆ドロップ<br>またはクリックしてファイルを選択</p>
+              <input type="file" id="file-input" accept="image/*" style="display:none;">
+              <img id="img-preview"
+                style="max-width: 100%; max-height: 300px; margin-top: 15px; display: none; border-radius: 4px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+            </div>
+            <input type="url" id="ed-image" placeholder="画像URL (自動入力されます)"
+              style="width: 100%; padding: 10px; box-sizing: border-box; margin-top: 10px;">
+          </label>
+
+          <div
+            style="padding: 15px; background: #fffde7; border-left: 4px solid #fbc02d; font-size: 0.9em; color: #555;">
+            画像をアップロードすると自動的にURLが取得されます。直接URLを入力することも可能です。
+          </div>
+
+          <div style="margin-top: 10px; display: flex; gap: 15px;">
+            <button type="submit" id="btn-save" class="btn btn-primary"
+              style="flex: 1; padding: 15px;">保存して一覧に戻る</button>
+          </div>
+
+          <div id="msg" style="padding: 12px; border-radius: 4px; display: none;"></div>
+        </form>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <small>© yanpapa. Managed with GitHub Issues.</small>
+  </footer>
+
+  <script src="admin_v3.js?v=7" type="module" crossorigin="anonymous"></script>
+</body>
+
+</html>

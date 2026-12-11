@@ -1,0 +1,152 @@
+/* 基本レイアウトとカード */
+:root { 
+  --gap: 12px; /* カード間の間隔 */
+  --max: 1100px; /* コンテンツの最大幅（var(--max) を参照） */
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif; }
+.site-header, .site-footer { padding: 16px; display: flex; gap: 16px; align-items: center; justify-content: space-between; }
+main { padding: 0 16px 32px; margin: 0 auto; max-width: var(--max); }
+
+.masonry {
+  column-width: 280px;
+  column-gap: var(--gap);
+}
+
+/* カード（統合） */
+.card {
+  display: inline-block;
+  margin: 0 0 var(--gap);
+  width: 100%;
+  break-inside: avoid;
+  background: #fff;
+  border: 1px solid #eee;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0,0,0,.06);
+  content-visibility: auto;
+  contain: content;
+  will-change: transform;
+  transform: translateZ(0);
+}
+.card img { width: 100%; height: auto; display: block; }
+.card .meta { padding: 10px 12px; }
+
+.filters { 
+  padding: 8px 0 16px; 
+  display: flex; 
+  gap: 12px; 
+  flex-wrap: wrap; 
+  align-items: center; 
+}
+#q { width: 280px; max-width: 100%; padding: 8px 12px; border-radius: 8px; border: 1px solid #ddd; }
+
+/* 画像の安全性とアクセシビリティ設定 */
+img {
+  max-width: 100%;
+  content-visibility: auto;
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* パフォーマンス最適化（カードに適用済み） */
+
+/* セキュリティ強化 */
+iframe, object, embed {
+  display: none !important;
+}
+
+input, 
+select, 
+textarea {
+  filter: none !important;
+  -webkit-filter: none !important;
+}
+
+/* アクセシビリティ対応 */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+:focus-visible {
+  outline: 3px solid #0066cc;
+  outline-offset: 2px;
+}
+
+[aria-busy="true"] {
+  cursor: progress;
+}
+
+/* フィルター要素のスタイル（維持） */
+.filters select {
+  padding: 8px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  background-color: #fff;
+}
+
+#date-filter {
+  min-width: 140px;
+}
+
+/* ---- 使いやすさ改善（検索・絞り込み・作品数・0件の案内） ---- */
+[hidden] { display: none !important; }
+
+/* スマホで入力欄が拡大表示されないよう 16px 以上にし、指で押しやすい高さにする */
+.filters input,
+.filters select,
+.btn-reset {
+  font: inherit;
+  font-size: 16px;
+  min-height: 44px;
+}
+
+.btn-reset {
+  padding: 8px 16px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+  cursor: pointer;
+}
+.btn-reset:hover { background: #f5f5f5; }
+
+.result-count {
+  margin: 0 0 12px;
+  font-size: 0.9rem;
+  color: #555;
+}
+
+.empty-state {
+  padding: 40px 16px;
+  text-align: center;
+  color: #444;
+  line-height: 1.7;
+}
+.empty-state p { margin: 0 0 16px; }
+
+/* ヘッダーのリンクは、現在のページを太字にする */
+.site-header nav a[aria-current="page"] { font-weight: 700; }
+
+/* スマホ: 検索は1行まるごと、月と並び替えは横に並べる */
+@media (max-width: 600px) {
+  .filters {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  #q { grid-column: 1 / -1; width: 100%; }
+  .filters select { width: 100%; min-width: 0; }
+  #date-filter { min-width: 0; }
+  .filters .btn-reset { grid-column: 1 / -1; }
+
+  /* ヘッダー: タイトルとメニューが途中で折り返されないようにする */
+  .site-header { flex-wrap: wrap; gap: 8px 16px; }
+  .site-header h1 { margin: 0; font-size: 1.4rem; }
+  .site-header nav { display: flex; gap: 16px; }
+  .site-header nav a { white-space: nowrap; }
+}

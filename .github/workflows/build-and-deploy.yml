@@ -1,0 +1,62 @@
+name: Build and Deploy Gallery
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+  # gallery ラベル付きの Issue が投稿・編集・クローズされたらギャラリーを更新
+  issues:
+    types: [opened, edited, closed, reopened, labeled, unlabeled, deleted]
+
+permissions:
+  contents: read
+  issues: read
+  pages: write
+  id-token: write
+
+# 連続で投稿しても、デプロイが重ならないようにする
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    # Issue のイベントは gallery ラベルに関係するものだけ実行
+    if: >-
+      github.event_name != 'issues' ||
+      contains(github.event.issue.labels.*.name, 'gallery') ||
+      github.event.label.name == 'gallery'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build gallery from issues
+        run: node tools/build-gallery.mjs
+        env:
+          OWNER: ${{ github.repository_owner }}
+          REPO: ${{ github.event.repository.name }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

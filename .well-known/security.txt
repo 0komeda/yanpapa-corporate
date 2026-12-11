@@ -1,0 +1,5 @@
+Contact: mailto:security@yourdomain.example  # set to monitored security contact
+Expires: 2026-01-01T00:00:00Z
+Encryption: https://yourdomain.example/pgp-key.txt
+Policy: https://yourdomain.example/security-policy
+Canonical: https://yourdomain.example/.well-known/security.txt
