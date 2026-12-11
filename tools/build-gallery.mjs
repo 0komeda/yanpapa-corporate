@@ -78,6 +78,29 @@ function parseMeta(filename) {
   };
 }
 
+
+/**
+ * 詳細表示用の画像と一覧用のサムネイルを作る。
+ * - 詳細(large): 縮小せず元の画質のまま。EXIF(位置情報など)だけ削除し、向きは補正する。
+ *   JPEG は画質95、PNG/WebP は劣化なし。
+ * - 一覧(thumb): 小さく・軽く(幅480px, WebP画質50)。
+ * 戻り値: large の拡張子付きファイル名 と thumb のファイル名
+ */
+async function writeImages(buf, baseName) {
+  const meta = await sharp(buf).metadata();
+  const fmt = meta.format;
+  let ext, encode;
+  if (fmt === "jpeg") { ext = ".jpg"; encode = (img) => img.jpeg({ quality: 95, chromaSubsampling: "4:4:4" }); }
+  else if (fmt === "png") { ext = ".png"; encode = (img) => img.png(); }
+  else if (fmt === "webp") { ext = ".webp"; encode = (img) => img.webp({ lossless: true }); }
+  else { ext = ".webp"; encode = (img) => img.webp({ quality: 95 }); }
+  const largeName = baseName + ext;
+  const thumbName = baseName + ".webp";
+  await encode(sharp(buf, { animated: false }).rotate()).toFile(path.join(LARGE, largeName));
+  await sharp(buf).rotate().resize({ width: 480, withoutEnlargement: true }).webp({ quality: 50 }).toFile(path.join(THUMBS, thumbName));
+  return { largeName, thumbName };
+}
+
 async function processOne(base) {
   const ext = path.extname(base).toLowerCase();
   if (!EXTS.has(ext)) return null;
@@ -85,26 +108,14 @@ async function processOne(base) {
   // パストラバーサル対策：ベース名のみ使用
   const name = path.basename(base);
   const srcAbs = path.join(ORG, name);
-  const safeBase = name.replace(ext, ".webp");
-  const largeAbs = path.join(LARGE, safeBase);
-  const thumbAbs = path.join(THUMBS, safeBase);
-
-  // 画像変換（EXIF/メタを落とす）
-  await sharp(srcAbs)
-    .resize({ width: 1920, withoutEnlargement: true })
-    .webp({ quality: 82 })
-    .toFile(largeAbs);
-
-  await sharp(srcAbs)
-    .resize({ width: 640, withoutEnlargement: true })
-    .webp({ quality: 80 })
-    .toFile(thumbAbs);
+  const baseName = name.slice(0, name.length - ext.length);
+  const { largeName, thumbName } = await writeImages(fs.readFileSync(srcAbs), baseName);
 
   const meta = parseMeta(name);
   return {
     title: meta.title || name,
-    src: `images/large/${path.basename(largeAbs)}`,
-    thumb: `images/thumbs/${path.basename(thumbAbs)}`,
+    src: `images/large/${largeName}`,
+    thumb: `images/thumbs/${thumbName}`,
     date: meta.date || "",
     tags: meta.tags || []
   };
@@ -172,9 +183,7 @@ async function fetchGithubIssues() {
 }
 
 async function downloadIssueImage(it) {
-  const safeName = `issue_${it.number}.webp`;
-  const largeAbs = path.join(LARGE, safeName);
-  const thumbAbs = path.join(THUMBS, safeName);
+  let largeName, thumbName;
   try {
     const res = await fetch(it.src, { redirect: "follow" });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -182,16 +191,15 @@ async function downloadIssueImage(it) {
     if (!type.startsWith("image/")) throw new Error(`画像ではありません (${type})`);
     const buf = Buffer.from(await res.arrayBuffer());
     if (buf.length > 20 * 1024 * 1024) throw new Error("画像が大きすぎます（20MBまで）");
-    await sharp(buf).resize({ width: 1920, withoutEnlargement: true }).webp({ quality: 82 }).toFile(largeAbs);
-    await sharp(buf).resize({ width: 640, withoutEnlargement: true }).webp({ quality: 80 }).toFile(thumbAbs);
+    ({ largeName, thumbName } = await writeImages(buf, `issue_${it.number}`));
   } catch (e) {
     console.error(`Issue #${it.number} の画像を取得できませんでした: ${e.message}`);
     return null;
   }
   return {
     title: it.title,
-    src: `images/large/${safeName}`,
-    thumb: `images/thumbs/${safeName}`,
+    src: `images/large/${largeName}`,
+    thumb: `images/thumbs/${thumbName}`,
     date: it.date,
     tags: it.tags
   };
