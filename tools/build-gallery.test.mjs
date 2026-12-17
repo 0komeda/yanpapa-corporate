@@ -15,7 +15,7 @@ const sideways = await sharp({ create: { width: 40, height: 20, channels: 3, bac
   .jpeg().withMetadata({ orientation: 6 }).toBuffer();
 
 const issue = (number, body, extra = {}) =>
-  ({ number, title: `作品${number}`, created_at: "2026-12-01T00:00:00Z", labels: [{ name: "gallery" }], body, ...extra });
+  ({ number, title: `作品${number}`, created_at: "2026-12-01T00:00:00Z", labels: [{ name: "gallery" }], author_association: "OWNER", body, ...extra });
 const IMG = "https://github.com/user-attachments/assets/abc";
 
 /** responses: URL の一部 → { status, json, image } */
@@ -70,13 +70,26 @@ test("101件目以降も取り込む", () => {
   assert.deepEqual(JSON.parse(r.json).map(i => i.title), ["作品101"]);
 });
 
-test("管理画面の画像は使え、似た名前の別ホストは使えない", () => {
-  const r = build({
-    "&page=1": { json: [issue(1, "![](https://raw.githubusercontent.com/o/r/main/a.png)"), issue(2, "![](https://evilgithub.com/a.png)")] },
-    "raw.githubusercontent.com": { image: png }
-  });
+test("許可したホストに似た名前の別ホストは使えない", () => {
+  const r = build({ "&page=1": { json: [issue(1, `![](${IMG})`), issue(2, "![](https://evilgithub.com/a.png)")] }, "assets/abc": { image: png } });
   assert.equal(r.code, 0, r.log);
   assert.deepEqual(JSON.parse(r.json).map(i => i.title), ["作品1"]);
+});
+
+test("持ち主以外の投稿は、ラベルが付いていても載せない", () => {
+  const r = build({ "&page=1": { json: [issue(1, `![](${IMG})`), issue(2, `![](${IMG})`, { author_association: "NONE" }), issue(3, `![](${IMG})`, { author_association: "CONTRIBUTOR" })] }, "assets/abc": { image: png } });
+  assert.equal(r.code, 0, r.log);
+  assert.deepEqual(JSON.parse(r.json).map(i => i.title), ["作品1"]);
+  assert.match(r.log, /#2, #3/);
+});
+
+test("投稿テンプレートのまま画像を貼っただけでも作品になる", () => {
+  const template = fs.readFileSync(new URL("../.github/ISSUE_TEMPLATE/gallery.md", import.meta.url), "utf-8").replace(/^---\n[\s\S]*?\n---\n\n/, "");
+  const post = `${template}\n<img width="800" height="600" alt="Image" src="${IMG}" />`;
+  const r = build({ "&page=1": { json: [issue(1, post, { created_at: "2026-01-01T20:00:00Z" }), issue(2, post.replace("date: ", "date: 2025-05-05").replace("  - ", "  - 水彩\n  - 猫"))] }, "assets/abc": { image: png } });
+  assert.equal(r.code, 0, r.log);
+  assert.deepEqual(JSON.parse(r.json).map(({ title, date, tags }) => ({ title, date, tags })), [
+    { title: "作品1", date: "2026-01-02", tags: [] }, { title: "作品2", date: "2025-05-05", tags: ["水彩", "猫"] }]);
 });
 
 test("スマホ写真の向きを反映し、メタデータを残さない", async () => {

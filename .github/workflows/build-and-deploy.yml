@@ -3,7 +3,7 @@ on:
   push:
     branches: [ main ]
     # サイトの内容に関係しない変更では公開し直さない
-    paths-ignore: [ '**.md', 'admin/**', '.env.example', '.gitignore' ]
+    paths-ignore: [ '**.md', '.env.example', '.gitignore' ]
   # 取り込む前にテストする（デプロイはしない）
   pull_request:
     paths-ignore: [ '**.md' ]
@@ -57,7 +57,7 @@ jobs:
           REPO: ${{ github.event.repository.name }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      # 公開するファイルだけを dist に集め、中身を検証する（admin や node_modules は公開しない）
+      # 公開するファイルだけを dist に集め、中身を検証する（node_modules や設定ファイルは公開しない）
       - name: Collect and verify public files
         run: npm run collect
 

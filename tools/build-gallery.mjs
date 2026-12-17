@@ -12,6 +12,9 @@ const OUT_JSON = path.join(ROOT, "images.json");
 const ENV_FILE = path.join(ROOT, ".env");
 
 const EXTS = new Set([".jpg", ".jpeg", ".png", ".webp", ".avif"]);
+// 作品として載せるのは、リポジトリの持ち主と共同編集者の投稿だけ。
+// 公開リポジトリなので、テンプレートを使えば誰の投稿にも gallery ラベルが付くため
+const TRUSTED = new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
 const MAX_BYTES = 20 * 1024 * 1024;
 // SVG は中にスクリプトや外部参照を書けるため受け付けない
 const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/avif", "image/gif"]);
@@ -22,7 +25,6 @@ const ALLOWED_HOSTS = [
   "github.com",
   "user-images.githubusercontent.com",
   "private-user-images.githubusercontent.com",
-  "raw.githubusercontent.com", // 管理画面からアップロードした画像
   "res.cloudinary.com",
   "i.imgur.com",
   "storage.googleapis.com"
@@ -74,6 +76,9 @@ function isAllowedImageURL(url) {
   }
 }
 
+/** 投稿日時を日本の日付（YYYY-MM-DD）にする */
+const jstDate = iso => new Date(iso).toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" });
+
 /** Issue の本文から作品情報を取り出す。画像が無ければ null */
 function parseIssue(issue) {
   const body = issue.body || "";
@@ -89,13 +94,13 @@ function parseIssue(issue) {
   }
 
   let title = issue.title.trim();
-  let date = issue.created_at.slice(0, 10);
+  let date = jstDate(issue.created_at);
   let tags = issue.labels.map(l => l.name).filter(n => n !== "gallery");
 
   const fm = body.match(/---\r?\n([\s\S]+?)\r?\n---/)?.[1];
   if (fm) {
-    title = fm.match(/^title:\s*(.+)$/m)?.[1].trim() || title;
-    date = fm.match(/^date:\s*(\d{4}-\d{2}-\d{2})/m)?.[1] || date;
+    title = fm.match(/^title:[ \t]*(.+)$/m)?.[1].trim() || title;
+    date = fm.match(/^date:[ \t]*(\d{4}-\d{2}-\d{2})/m)?.[1] || date;
     const block = `${fm}\n`.match(/tags:\s*\n((?:\s*-\s*.+\n)+)/)?.[1];
     const listed = (block || "").split("\n").map(l => l.trim().replace(/^-\s*/, "").trim()).filter(Boolean);
     if (listed.length) tags = listed;
@@ -138,7 +143,12 @@ async function fetchIssues() {
     const list = await res.json();
     if (!Array.isArray(list)) throw new Error("GitHub API の応答の形式が正しくありません");
     all.push(...list);
-    if (list.length < PER_PAGE) return all.filter(i => !i.pull_request);
+    if (list.length < PER_PAGE) {
+      const issues = all.filter(i => !i.pull_request);
+      const others = issues.filter(i => !TRUSTED.has(i.author_association));
+      if (others.length) console.warn(`::warning::持ち主以外の投稿 ${others.length} 件は載せません: ${others.map(i => `#${i.number}`).join(", ")}`);
+      return issues.filter(i => TRUSTED.has(i.author_association));
+    }
   }
 }
 

@@ -15,7 +15,7 @@ function collect(files = {}) {
   const base = {
     "index.html": "", "about.html": "", "script.js": "", "styles.css": "", "robots.txt": "",
     "images.json": JSON.stringify([WORK]), "images/large/a.webp": "x", "images/thumbs/a.webp": "x",
-    "admin/index.html": "管理", ".env": "SECRET=1", "node_modules/x/package.json": "{}", "images/originals/a.jpg": "x"
+    "tools/x.mjs": "x", ".env": "SECRET=1", "node_modules/x/package.json": "{}", "images/originals/a.jpg": "x"
   };
   for (const [f, body] of Object.entries({ ...base, ...files })) {
     fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });

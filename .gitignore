@@ -6,7 +6,6 @@ dist/
 .env
 .env.local
 tools/private.json
-admin/secrets.json
 
 # OS / editor
 .DS_Store
