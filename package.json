@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "build": "node tools/build-gallery.mjs",
+    "collect": "node tools/collect-site.mjs",
     "test": "node --test",
     "start": "http-server . -p 8080 -c-1"
   },

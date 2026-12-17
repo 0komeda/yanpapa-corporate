@@ -29,7 +29,7 @@ function build(responses) {
       const r = table.find(([k]) => String(url).includes(k))?.[1];
       if (!r) throw new Error("想定外の通信: " + url);
       const body = r.image ? Buffer.from(r.image, "base64") : JSON.stringify(r.json ?? {});
-      return new Response(body, { status: r.status ?? 200, headers: { "content-type": r.image ? "image/png" : "application/json" } });
+      return new Response(body, { status: r.status ?? 200, headers: { "content-type": r.type ?? (r.image ? "image/png" : "application/json"), ...r.headers } });
     };`);
   const run = spawnSync(process.execPath, ["--import", pathToFileURL(path.join(dir, "mock.mjs")).href, SCRIPT],
     { cwd: dir, encoding: "utf-8", env: { PATH: process.env.PATH, OWNER: "o", REPO: "r" } });
@@ -83,4 +83,41 @@ test("スマホ写真の向きを反映し、メタデータを残さない", as
   const r = build({ "&page=1": { json: [issue(1, `![](${IMG})`)] }, "assets/abc": { image: sideways } });
   const m = await r.meta("images/large/issue_1.webp");
   assert.deepEqual([m.width, m.height, m.exif], [20, 40, undefined]);
+});
+
+test("20MBを超える画像は、受信の途中でやめる", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gallery-"));
+  fs.writeFileSync(path.join(dir, "mock.mjs"), `
+    let sent = 0;
+    process.on("exit", () => console.log("sentMB=" + sent));
+    globalThis.fetch = async url => String(url).includes("&page=1")
+      ? Response.json([${JSON.stringify(issue(1, `![](${IMG})`))}, ${JSON.stringify(issue(2, "![](https://i.imgur.com/ok.png)"))}])
+      : String(url).includes("ok.png")
+        ? new Response(Buffer.from("${png.toString("base64")}", "base64"), { headers: { "content-type": "image/png" } })
+        : new Response(new ReadableStream({ pull(c) { sent++; c.enqueue(new Uint8Array(1024 * 1024)); if (sent >= 500) c.close(); } }), { headers: { "content-type": "image/png" } });`);
+  const run = spawnSync(process.execPath, ["--import", pathToFileURL(path.join(dir, "mock.mjs")).href, SCRIPT],
+    { cwd: dir, encoding: "utf-8", env: { PATH: process.env.PATH } });
+  assert.equal(run.status, 0, run.stderr);
+  assert.ok(Number(run.stdout.match(/sentMB=(\d+)/)[1]) < 30, run.stdout);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(dir, "images.json"), "utf-8")).length, 1);
+});
+
+test("回数制限は原因が分かるように伝える", () => {
+  const r = build({ "&page=1": { status: 403, headers: { "x-ratelimit-remaining": "0", "x-ratelimit-reset": "1800000000" } } });
+  assert.equal(r.code, 1);
+  assert.match(r.log, /回数制限/);
+});
+
+test("作品があるのに画像が1枚も取れなければ、空で上書きせずに止まる", () => {
+  for (const asset of [{ status: 404 }, { image: png, type: "image/svg+xml" }, { json: {}, type: "text/html" }]) {
+    const r = build({ "&page=1": { json: [issue(1, `![](${IMG})`)] }, "assets/abc": asset });
+    assert.equal(r.code, 1);
+    assert.equal(r.json, OLD);
+  }
+});
+
+test("Issue が0件なら空のギャラリーになる", () => {
+  const r = build({ "&page=1": { json: [] } });
+  assert.equal(r.code, 0, r.log);
+  assert.equal(r.json, "[]");
 });

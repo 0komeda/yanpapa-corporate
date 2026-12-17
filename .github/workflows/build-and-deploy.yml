@@ -2,20 +2,22 @@ name: Build and Deploy Gallery
 on:
   push:
     branches: [ main ]
+    # サイトの内容に関係しない変更では公開し直さない
+    paths-ignore: [ '**.md', 'admin/**', '.env.example', '.gitignore' ]
+  # 取り込む前にテストする（デプロイはしない）
+  pull_request:
+    paths-ignore: [ '**.md' ]
   workflow_dispatch:
   # gallery ラベル付きの Issue が投稿・編集・クローズされたらギャラリーを更新
   issues:
     types: [opened, edited, closed, reopened, labeled, unlabeled, deleted]
 
-permissions:
-  contents: read
-  issues: read
-  pages: write
-  id-token: write
+# 権限はジョブごとに必要な分だけ与える
+permissions: {}
 
 # 連続で投稿しても、デプロイが重ならないようにする
 concurrency:
-  group: pages
+  group: ${{ github.event_name == 'pull_request' && github.ref || 'pages' }}
   cancel-in-progress: false
 
 jobs:
@@ -27,8 +29,13 @@ jobs:
       github.event.label.name == 'gallery'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: read
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
       - name: Setup Node.js
         uses: actions/setup-node@v6
@@ -50,21 +57,23 @@ jobs:
           REPO: ${{ github.event.repository.name }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      # 公開するファイルだけを集める（admin や node_modules は公開しない）
-      - name: Collect public files
-        run: |
-          mkdir -p dist/images
-          cp index.html about.html script.js styles.css images.json robots.txt dist/
-          cp -r images/large images/thumbs dist/images/
+      # 公開するファイルだけを dist に集め、中身を検証する（admin や node_modules は公開しない）
+      - name: Collect and verify public files
+        run: npm run collect
 
       - name: Upload artifact
+        if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v5
         with:
           path: dist
 
   deploy:
     needs: build
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

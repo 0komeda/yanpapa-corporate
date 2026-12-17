@@ -1,7 +1,7 @@
 console.log('Admin JS v7 loaded (Security Hardened)');
 
 const state = {
-    token: '', // トークンはメモリ内のみ保持（sessionStorageから初期読み込み後は削除）
+    token: '', // メモリ内だけに置く。ページを閉じると消える
     owner: '0komeda',
     repo: 'yanpapa-corporate',
     issues: [],
@@ -46,19 +46,7 @@ const els = {
 
 // --- Initialization ---
 
-// セキュリティ改善: sessionStorageから読み込み後、即座に削除
-const storedToken = sessionStorage.getItem('gh_token');
-if (storedToken) {
-    state.token = storedToken;
-    els.ghToken.value = storedToken;
-    sessionStorage.removeItem('gh_token'); // 即座に削除
-}
-
-// ページ離脱時にトークンをクリア
-window.addEventListener('beforeunload', () => {
-    state.token = '';
-    sessionStorage.removeItem('gh_token');
-});
+// トークンはこのページのメモリにだけ置き、ブラウザには保存しない
 
 // Global buttons
 els.btnConnect.addEventListener('click', connect);
@@ -128,7 +116,6 @@ async function connect() {
     if (!t) return alert('トークンを入力してください');
 
     state.token = t;
-    // セキュリティ改善: sessionStorageには保存しない
 
     showView('list');
     await fetchIssues();
