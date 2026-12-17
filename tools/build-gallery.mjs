@@ -12,7 +12,12 @@ const OUT_JSON = path.join(ROOT, "images.json");
 const ENV_FILE = path.join(ROOT, ".env");
 
 const EXTS = new Set([".jpg", ".jpeg", ".png", ".webp", ".avif"]);
+// 作品として載せるのは、リポジトリの持ち主と共同編集者の投稿だけ。
+// 公開リポジトリなので、テンプレートを使えば誰の投稿にも gallery ラベルが付くため
+const TRUSTED = new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
 const MAX_BYTES = 20 * 1024 * 1024;
+// SVG は中にスクリプトや外部参照を書けるため受け付けない
+const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/avif", "image/gif"]);
 const PER_PAGE = 100;
 
 // 画像を取得してよいホスト（サブドメインも可）
@@ -20,7 +25,6 @@ const ALLOWED_HOSTS = [
   "github.com",
   "user-images.githubusercontent.com",
   "private-user-images.githubusercontent.com",
-  "raw.githubusercontent.com", // 管理画面からアップロードした画像
   "res.cloudinary.com",
   "i.imgur.com",
   "storage.googleapis.com"
@@ -72,6 +76,9 @@ function isAllowedImageURL(url) {
   }
 }
 
+/** 投稿日時を日本の日付（YYYY-MM-DD）にする */
+const jstDate = iso => new Date(iso).toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" });
+
 /** Issue の本文から作品情報を取り出す。画像が無ければ null */
 function parseIssue(issue) {
   const body = issue.body || "";
@@ -87,13 +94,13 @@ function parseIssue(issue) {
   }
 
   let title = issue.title.trim();
-  let date = issue.created_at.slice(0, 10);
+  let date = jstDate(issue.created_at);
   let tags = issue.labels.map(l => l.name).filter(n => n !== "gallery");
 
   const fm = body.match(/---\r?\n([\s\S]+?)\r?\n---/)?.[1];
   if (fm) {
-    title = fm.match(/^title:\s*(.+)$/m)?.[1].trim() || title;
-    date = fm.match(/^date:\s*(\d{4}-\d{2}-\d{2})/m)?.[1] || date;
+    title = fm.match(/^title:[ \t]*(.+)$/m)?.[1].trim() || title;
+    date = fm.match(/^date:[ \t]*(\d{4}-\d{2}-\d{2})/m)?.[1] || date;
     const block = `${fm}\n`.match(/tags:\s*\n((?:\s*-\s*.+\n)+)/)?.[1];
     const listed = (block || "").split("\n").map(l => l.trim().replace(/^-\s*/, "").trim()).filter(Boolean);
     if (listed.length) tags = listed;
@@ -101,6 +108,27 @@ function parseIssue(issue) {
     date = body.match(/Date:\s*(\d{4}-\d{2}-\d{2})/i)?.[1] || date;
   }
   return { number: issue.number, title: title.slice(0, 120), date, tags: tags.slice(0, 20), src };
+}
+
+function apiError(res) {
+  if (res.status === 429 || res.headers.get("x-ratelimit-remaining") === "0") {
+    const reset = Number(res.headers.get("x-ratelimit-reset")) * 1000;
+    return `GitHub API の回数制限に達しました${reset ? `（${new Date(reset).toISOString()} に解除）` : ""}`;
+  }
+  if (res.status === 401) return "GitHub API の認証に失敗しました。GITHUB_TOKEN を確認してください";
+  return `GitHub API エラー: HTTP ${res.status}`;
+}
+
+/** 本文を少しずつ読み、上限を超えた時点で受信をやめて null を返す */
+async function readLimited(res) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of res.body) {
+    size += chunk.length;
+    if (size > MAX_BYTES) return null; // ループを抜けると受信も中止される
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
 }
 
 async function fetchIssues() {
@@ -111,10 +139,16 @@ async function fetchIssues() {
   for (let page = 1; ; page++) {
     const url = `https://api.github.com/repos/${OWNER}/${REPO}/issues?state=open&labels=gallery&per_page=${PER_PAGE}&page=${page}`;
     const res = await fetch(url, { headers, signal: AbortSignal.timeout(30_000) });
-    if (!res.ok) throw new Error(`GitHub API エラー: HTTP ${res.status}`);
+    if (!res.ok) throw new Error(apiError(res));
     const list = await res.json();
+    if (!Array.isArray(list)) throw new Error("GitHub API の応答の形式が正しくありません");
     all.push(...list);
-    if (list.length < PER_PAGE) return all.filter(i => !i.pull_request);
+    if (list.length < PER_PAGE) {
+      const issues = all.filter(i => !i.pull_request);
+      const others = issues.filter(i => !TRUSTED.has(i.author_association));
+      if (others.length) console.warn(`::warning::持ち主以外の投稿 ${others.length} 件は載せません: ${others.map(i => `#${i.number}`).join(", ")}`);
+      return issues.filter(i => TRUSTED.has(i.author_association));
+    }
   }
 }
 
@@ -127,10 +161,11 @@ async function downloadImage(item) {
   const res = await fetch(item.src, { redirect: "follow", signal: AbortSignal.timeout(60_000) });
   if (res.status === 429 || res.status >= 500) throw new Error(`Issue #${item.number} の画像を取得できません: HTTP ${res.status}`);
   if (!res.ok) return skip(`画像が見つからない（HTTP ${res.status}）`);
-  if (!(res.headers.get("content-type") || "").startsWith("image/")) return skip("画像ではない");
-  if (Number(res.headers.get("content-length")) > MAX_BYTES) return skip("20MBを超えている");
-  const buf = Buffer.from(await res.arrayBuffer());
-  if (buf.length > MAX_BYTES) return skip("20MBを超えている");
+  if (res.url && !res.url.startsWith("https:")) return skip("転送先が https ではない");
+  const type = (res.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+  if (!IMAGE_TYPES.has(type)) return skip("対応していない形式の");
+  const buf = await readLimited(res);
+  if (!buf) return skip("20MBを超えている");
   try {
     const urls = await saveImages(buf, `issue_${item.number}.webp`);
     return { title: item.title, ...urls, date: item.date, tags: item.tags };
@@ -141,11 +176,13 @@ async function downloadImage(item) {
 
 async function buildIssueItems() {
   const items = [];
-  for (const issue of await fetchIssues()) {
+  const issues = await fetchIssues();
+  for (const issue of issues) {
     const parsed = parseIssue(issue);
     const item = parsed && await downloadImage(parsed);
     if (item) items.push(item);
   }
+  if (issues.length && !items.length) throw new Error(`${issues.length} 件の Issue から画像を1枚も取得できませんでした`);
   return items;
 }
 

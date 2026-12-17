@@ -1,5 +1,4 @@
 User-agent: *
-Disallow: /admin/
 Disallow: /images/
 Disallow: /large/
 Disallow: /thumbs/
