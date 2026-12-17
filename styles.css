@@ -26,8 +26,6 @@ main { padding: 0 16px 32px; margin: 0 auto; max-width: var(--max); }
   box-shadow: 0 1px 3px rgba(0,0,0,.06);
   content-visibility: auto;
   contain: content;
-  will-change: transform;
-  transform: translateZ(0);
 }
 .card img { width: 100%; height: auto; display: block; }
 .card .meta { padding: 10px 12px; }

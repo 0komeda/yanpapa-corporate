@@ -35,16 +35,6 @@ function safeURL(u) {
   }
 }
 
-/** 基本的なテキストサニタイズ */
-function sanitizeText(text) {
-  if (typeof text !== 'string') return '';
-  return text
-    .replace(/[<>'"&]/g, '') // 危険文字削除
-    .replace(/javascript:/gi, '') // javascript: を除去
-    .replace(/data:/gi, '') // data: を除去
-    .trim();
-}
-
 /** ✅ テキストは textContent 経由（既存どおり） */
 function setText(el, text) {
   el.textContent = typeof text === "string" ? text : "";
@@ -104,11 +94,11 @@ function validateItem(it) {
   // 必須項目のチェック
   if (!it.src || !it.title || typeof it.src !== 'string' || typeof it.title !== 'string') return false;
 
-  // 各フィールドの正規化とサニタイズ
-  it.title = sanitizeText(it.title).slice(0, 120);
+  // 各フィールドの正規化（表示は textContent なので記号もそのまま使える）
+  it.title = it.title.trim().slice(0, 120);
   it.date = /^\d{4}-\d{2}-\d{2}$/.test(it.date) ? it.date : '';
   it.tags = Array.isArray(it.tags)
-    ? it.tags.map(t => sanitizeText(String(t)).slice(0, 30))
+    ? it.tags.map(t => String(t).trim().slice(0, 30))
       .filter(t => t.length > 0 && t.length <= 30)
       .slice(0, 20)
     : [];

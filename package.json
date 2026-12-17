@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "build": "node tools/build-gallery.mjs",
+    "test": "node --test",
     "start": "http-server . -p 8080 -c-1"
   },
   "dependencies": {
@@ -11,5 +12,8 @@
   },
   "devDependencies": {
     "http-server": "^14.1.1"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

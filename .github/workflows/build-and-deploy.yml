@@ -26,29 +26,41 @@ jobs:
       contains(github.event.issue.labels.*.name, 'gallery') ||
       github.event.label.name == 'gallery'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
-          node-version: '22'
+          node-version: '24'
           cache: 'npm'
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --omit=dev
 
+      - name: Test
+        run: npm test
+
+      # 取得に失敗したときはここで止まり、公開中のサイトはそのまま残る
       - name: Build gallery from issues
-        run: node tools/build-gallery.mjs
+        run: npm run build
         env:
           OWNER: ${{ github.repository_owner }}
           REPO: ${{ github.event.repository.name }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      # 公開するファイルだけを集める（admin や node_modules は公開しない）
+      - name: Collect public files
+        run: |
+          mkdir -p dist/images
+          cp index.html about.html script.js styles.css images.json robots.txt dist/
+          cp -r images/large images/thumbs dist/images/
+
       - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
-          path: .
+          path: dist
 
   deploy:
     needs: build
@@ -59,4 +71,4 @@ jobs:
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

@@ -13,7 +13,7 @@
 1. **フロントエンド (`index.html`, `script.js`, `styles.css`)**:
    - Masonryグリッドレイアウトによるレスポンシブなギャラリー
    - クライアントサイドの検索・ソート機能
-   - セキュリティ機能: CSPヘッダー、no-referrerポリシー、安全なURL処理
+   - セキュリティ機能: CSP（metaタグ）、no-referrerポリシー、安全なURL処理
 
 2. **ビルドツール (`tools/build-gallery.mjs`)**:
    - sharpライブラリによる画像処理
@@ -29,10 +29,10 @@
    node tools/build-gallery.mjs
    ```
 
-2. **外部画像の追加**:
-   - `tools/external.json` を作成して外部画像ソースを定義
-   - HTTP/HTTPS URLのみ許可
-   - ローカル画像と同じメタデータ構造に従う
+2. **作品の投稿**:
+   - `gallery` ラベル付きの GitHub Issue から取り込む（`tools/build-gallery.mjs`）
+   - 取得に失敗したら `images.json` を変更せずビルドを失敗させる
+   - 公開するのはワークフローで `dist/` に集めたファイルだけ。`admin/` は公開しない
 
 ## セキュリティ規約
 

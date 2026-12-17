@@ -151,7 +151,7 @@ async function fetchIssues() {
     updateActionButtons();
 
     try {
-        const url = `https://api.github.com/repos/${state.owner}/${state.repo}/issues?state=open&per_page=100`;
+        const url = `https://api.github.com/repos/${state.owner}/${state.repo}/issues?state=open&labels=gallery&per_page=100`;
         const res = await fetch(url, {
             headers: {
                 'Authorization': `token ${state.token}`,
@@ -323,9 +323,6 @@ async function saveIssue() {
 
     const payload = { title, body, labels: ['gallery', ...tagsArr] };
 
-    console.log('Saving issue:', { num, title, date, tags: tagsArr, imgUrl });
-    console.log('Payload:', payload);
-
     try {
         const url = `https://api.github.com/repos/${state.owner}/${state.repo}/issues` + (num ? `/${num}` : '');
         const method = num ? 'PATCH' : 'POST';
@@ -345,9 +342,6 @@ async function saveIssue() {
             console.error('Save failed:', res.status, errorText);
             throw new Error(`保存失敗 (${res.status}): ${errorText.substring(0, 100)}`);
         }
-
-        const result = await res.json();
-        console.log('Save successful:', result);
 
         status('保存しました！ 一覧に戻ります...', 'green');
         setTimeout(() => {
@@ -383,7 +377,8 @@ async function closeIssue(id) {
             console.error('Delete failed:', res.status);
             throw new Error('DELETE_FAILED');
         }
-        fetchIssues();
+        setBusy(false); // 処理中のままだと一覧を再読み込みできない
+        await fetchIssues();
     } catch (e) {
         console.error('Delete error:', e);
         alert('削除に失敗しました');
@@ -421,7 +416,8 @@ function loadIssueToForm(issue) {
     els.editorTitle.textContent = `作品の編集 (#${issue.number})`;
 
     // Frontmatter parser with improved tag handling
-    const fmMatch = issue.body.match(/---\r?\n([\s\S]+?)\r?\n---/);
+    const body = issue.body || '';
+    const fmMatch = body.match(/---\r?\n([\s\S]+?)\r?\n---/);
     let tagsFromFrontmatter = [];
 
     if (fmMatch) {
@@ -461,7 +457,7 @@ function loadIssueToForm(issue) {
     els.edTags.value = allTags.join(', ');
 
     // Image URL
-    const imgMatch = issue.body.match(/!\[.*?\]\((https:\/\/.+?)\)/);
+    const imgMatch = body.match(/!\[.*?\]\((https:\/\/.+?)\)/);
     els.edImage.value = imgMatch ? imgMatch[1] : '';
     if (els.edImage.value) {
         els.imgPreview.src = els.edImage.value;

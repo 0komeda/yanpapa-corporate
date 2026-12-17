@@ -1,96 +1,67 @@
 # yanpapa-corporate
 
-アートギャラリーWebサイト - GitHub Issuesをコンテンツ管理システムとして使用
+オリジナルイラストのギャラリーサイト。作品の投稿には GitHub Issues を使う。
 
-## セットアップ
+- 画面: HTML / CSS / JavaScript（フレームワークなし）
+- 作品データ: GitHub Issues（`gallery` ラベル）
+- ビルドと公開: GitHub Actions → GitHub Pages
 
-### 1. 依存パッケージのインストール
-```bash
-npm install
-```
+公開リポジトリなら、どれも無料で使える。有料のAPIやサービスは使っていない。
 
-### 2. GitHub Personal Access Tokenの取得
-1. https://github.com/settings/tokens にアクセス
-2. "Generate new token (classic)" をクリック
-3. `repo` スコープにチェックを入れる
-4. トークンを生成してコピー
+## 作品を投稿する
 
-### 3. 環境変数の設定
-`.env` ファイルにGitHub Personal Access Tokenを設定してください:
-```
-GITHUB_TOKEN=あなたのトークンをここに貼り付け
-```
+1. https://github.com/0komeda/yanpapa-corporate/issues で「New issue」を押す
+2. 次の形で書き、`gallery` ラベルを付けて投稿する
 
-### 4. ギャラリーのビルド
-```bash
-npm run build
-```
-このコマンドでGitHub Issuesから画像情報を取得し、`images.json`を生成します。
-
-### 5. 開発サーバーの起動
-```bash
-npm start
-```
-ブラウザで http://localhost:8080 を開いてギャラリーを確認できます。
-
-## 作品の管理方法
-
-### GitHub Issuesで直接管理（推奨）
-
-最もシンプルで安全な方法です。
-
-**作品の投稿:**
-1. https://github.com/0komeda/yanpapa-corporate/issues にアクセス
-2. "New issue" をクリック
-3. 以下の形式で記入:
    ```markdown
    ---
    title: 作品タイトル
-   date: 2024-01-15
+   date: 2026-01-15
    tags:
      - タグ1
      - タグ2
    ---
-   
+
    ![](画像をドラッグ&ドロップ)
    ```
-4. Labels に `gallery` を追加
-5. "Submit new issue" をクリック
-6. 自動的にギャラリーに反映されます（2-3分）
 
-**詳細な手順:**
-詳しい使い方は `github_issues_guide.md` を参照してください。
+3. 2〜3分でサイトに反映される。Issue を閉じるとサイトから消える
 
-### 管理画面の使い方（オプション）
+画像は20MBまで。反映されないときは、リポジトリの Actions タブで警告を確認する。
+作品の取得に失敗したときは公開を中止するので、公開中のサイトはそのまま残る。
 
-ローカル環境でのみ使用可能です。
+## ローカルで動かす
 
-**アクセス:**
-http://localhost:8080/admin/
+Node.js 22 以上が必要。
 
-**使用方法:**
-1. GitHub Personal Access Tokenを入力
-2. 作品の追加・編集・削除
-3. `npm run build` を実行してギャラリーを更新
-4. 変更をGitHubにプッシュ
+```bash
+npm install
+npm run build   # Issues から images.json と画像を作る
+npm start       # http://localhost:8080
+npm test        # ビルド処理のテスト
+```
 
-**注意:** 
-- 管理画面はローカル環境専用です
-- GitHub Pagesにはデプロイしないでください
+設定を変えたいときだけ、`.env.example` を `.env` にコピーして編集する。
 
-## プロジェクト構成
+### 管理画面（任意・ローカル専用）
 
-- `index.html` - ギャラリーのメインページ
-- `admin/` - 管理画面
-- `images/` - 画像ファイル（large, thumbs）
-- `images.json` - ギャラリーデータ（ビルド時に自動生成）
-- `tools/build-gallery.mjs` - ビルドスクリプト
+`npm start` のあと http://localhost:8080/admin/ を開く。サイトには公開されない。
 
-## セキュリティ
+GitHub のトークンが必要。[Fine-grained token](https://github.com/settings/personal-access-tokens) で、
+対象をこのリポジトリだけ、権限を Issues と Contents の Read and write だけにする。
+トークンは画面を閉じると消え、保存されない。
 
-- `.env` ファイルは `.gitignore` に含まれており、Gitにコミットされません
-- GitHub Personal Access Tokenは安全に管理してください
-- 管理画面のトークンはブラウザのメモリ内のみで保持されます
+## ファイル構成
+
+| ファイル | 役割 |
+| --- | --- |
+| `index.html` `about.html` `script.js` `styles.css` | 公開するサイト |
+| `images.json` `images/` | 作品データ（ビルドで作られる） |
+| `tools/build-gallery.mjs` | Issues から作品データを作る |
+| `admin/` | ローカル専用の管理画面 |
+| `.github/workflows/` | 自動ビルドと公開 |
+
+公開するファイルを増やしたときは、ワークフローの「Collect public files」にも追加する。
 
 ## ライセンス
 

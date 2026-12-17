@@ -1,5 +1,6 @@
 # Node modules
 node_modules/
+dist/
 
 # Local env / secrets (do NOT commit real secrets)
 .env

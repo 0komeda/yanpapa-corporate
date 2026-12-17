@@ -7,7 +7,7 @@
 
   <!-- セキュリティヘッダー（強化版） -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self';
-                 img-src 'self' https: data: https://*.githubusercontent.com https://github.com;
+                 img-src 'self' https: data:;
                  script-src 'self';
                  style-src 'self' 'unsafe-inline';
                  connect-src 'self';
@@ -15,23 +15,15 @@
                  object-src 'none';
                  base-uri 'self';
                  form-action 'none';
-                 upgrade-insecure-requests;
-                 block-all-mixed-content">
-  <meta http-equiv="Permissions-Policy" content="accelerometer=(), camera=(), geolocation=(), gyroscope=(), 
-                 magnetometer=(), microphone=(), payment=(), usb=()">
-  <meta http-equiv="X-Content-Type-Options" content="nosniff">
-
-  <meta http-equiv="Strict-Transport-Security" content="max-age=31536000; includeSubDomains">
+                 upgrade-insecure-requests">
   <meta name="referrer" content="no-referrer">
 
   <title>私のギャラリー</title>
   <meta name="description" content="オリジナルイラストのギャラリー" />
-  <link rel="preload" as="fetch" href="images.json" crossorigin="anonymous">
   <link rel="stylesheet" href="styles.css" crossorigin="anonymous">
   <meta property="og:title" content="私のギャラリー" />
   <meta property="og:description" content="オリジナルイラストのギャラリー" />
   <meta property="og:type" content="website" />
-  <meta property="og:image" content="images/thumbs/og-default.webp"> <!-- set to deployed path -->
 </head>
 
 <body>
