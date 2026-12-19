@@ -1,7 +1,6 @@
-/* 基本レイアウトとカード */
-:root { 
-  --gap: 12px; /* カード間の間隔 */
-  --max: 1100px; /* コンテンツの最大幅（var(--max) を参照） */
+:root {
+  --gap: 12px;
+  --max: 1100px;
 }
 * { box-sizing: border-box; }
 body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif; }
@@ -13,7 +12,6 @@ main { padding: 0 16px 32px; margin: 0 auto; max-width: var(--max); }
   column-gap: var(--gap);
 }
 
-/* カード（統合） */
 .card {
   display: inline-block;
   margin: 0 0 var(--gap);
@@ -30,16 +28,16 @@ main { padding: 0 16px 32px; margin: 0 auto; max-width: var(--max); }
 .card img { width: 100%; height: auto; display: block; }
 .card .meta { padding: 10px 12px; }
 
-.filters { 
-  padding: 8px 0 16px; 
-  display: flex; 
-  gap: 12px; 
-  flex-wrap: wrap; 
-  align-items: center; 
+.filters {
+  padding: 8px 0 16px;
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
 }
 #q { width: 280px; max-width: 100%; padding: 8px 12px; border-radius: 8px; border: 1px solid #ddd; }
 
-/* 画像の安全性とアクセシビリティ設定 */
+/* 画像を長押し・ドラッグで保存しにくくする */
 img {
   max-width: 100%;
   content-visibility: auto;
@@ -48,21 +46,6 @@ img {
   user-select: none;
 }
 
-/* パフォーマンス最適化（カードに適用済み） */
-
-/* セキュリティ強化 */
-iframe, object, embed {
-  display: none !important;
-}
-
-input, 
-select, 
-textarea {
-  filter: none !important;
-  -webkit-filter: none !important;
-}
-
-/* アクセシビリティ対応 */
 @media (prefers-reduced-motion: reduce) {
   * {
     animation: none !important;
@@ -79,7 +62,6 @@ textarea {
   cursor: progress;
 }
 
-/* フィルター要素のスタイル（維持） */
 .filters select {
   padding: 8px;
   border: 1px solid #ddd;
@@ -91,7 +73,6 @@ textarea {
   min-width: 140px;
 }
 
-/* ---- 使いやすさ改善（検索・絞り込み・作品数・0件の案内） ---- */
 [hidden] { display: none !important; }
 
 /* スマホで入力欄が拡大表示されないよう 16px 以上にし、指で押しやすい高さにする */

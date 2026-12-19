@@ -1,7 +1,5 @@
-console.log('Admin JS v7 loaded (Security Hardened)');
-
 const state = {
-    token: '', // トークンはメモリ内のみ保持（sessionStorageから初期読み込み後は削除）
+    token: '', // トークンはどこにも保存せず、画面を閉じると消える
     owner: '0komeda',
     repo: 'yanpapa-corporate',
     issues: [],
@@ -20,13 +18,11 @@ const els = {
     btnConnect: document.getElementById('btn-connect'),
     issueList: document.getElementById('issue-list'),
 
-    // List actions
     btnReload: document.getElementById('btn-reload'),
     btnGoAdd: document.getElementById('btn-go-add'),
     btnGoEdit: document.getElementById('btn-go-edit'),
     btnDelete: document.getElementById('btn-delete'),
 
-    // Editor fields
     editorTitle: document.getElementById('editor-title'),
     editorForm: document.getElementById('editor-form'),
     editNumber: document.getElementById('edit-number'),
@@ -37,30 +33,12 @@ const els = {
     btnSave: document.getElementById('btn-save'),
     btnBack: document.getElementById('btn-back'),
 
-    // Components
     msg: document.getElementById('msg'),
     dropZone: document.getElementById('drop-zone'),
     fileInput: document.getElementById('file-input'),
     imgPreview: document.getElementById('img-preview')
 };
 
-// --- Initialization ---
-
-// セキュリティ改善: sessionStorageから読み込み後、即座に削除
-const storedToken = sessionStorage.getItem('gh_token');
-if (storedToken) {
-    state.token = storedToken;
-    els.ghToken.value = storedToken;
-    sessionStorage.removeItem('gh_token'); // 即座に削除
-}
-
-// ページ離脱時にトークンをクリア
-window.addEventListener('beforeunload', () => {
-    state.token = '';
-    sessionStorage.removeItem('gh_token');
-});
-
-// Global buttons
 els.btnConnect.addEventListener('click', connect);
 els.btnReload.addEventListener('click', fetchIssues);
 els.btnGoAdd.addEventListener('click', () => {
@@ -88,7 +66,6 @@ els.editorForm.addEventListener('submit', (e) => {
     saveIssue();
 });
 
-// File Upload
 if (els.dropZone) {
     els.dropZone.addEventListener('dragover', (e) => { e.preventDefault(); els.dropZone.style.borderColor = '#007bff'; });
     els.dropZone.addEventListener('dragleave', (e) => { e.preventDefault(); els.dropZone.style.borderColor = '#ccc'; });
@@ -102,8 +79,6 @@ if (els.dropZone) {
 els.fileInput.addEventListener('change', (e) => {
     if (e.target.files.length) handleFile(e.target.files[0]);
 });
-
-// --- View Controller ---
 
 function showView(name) {
     state.currentView = name;
@@ -121,14 +96,11 @@ function updateActionButtons() {
     els.btnDelete.disabled = !hasSelection;
 }
 
-// --- Auth & API ---
-
 async function connect() {
     const t = els.ghToken.value.trim();
     if (!t) return alert('トークンを入力してください');
 
     state.token = t;
-    // セキュリティ改善: sessionStorageには保存しない
 
     showView('list');
     await fetchIssues();
@@ -138,7 +110,6 @@ async function fetchIssues() {
     if (state.isBusy) return;
     state.isBusy = true;
 
-    // セキュリティ改善: innerHTMLの代わりにtextContentを使用
     els.issueList.textContent = '';
     const loadingLi = document.createElement('li');
     loadingLi.style.padding = '40px';
@@ -160,7 +131,6 @@ async function fetchIssues() {
         });
 
         if (!res.ok) {
-            // セキュリティ改善: エラーメッセージをサニタイズ
             if (res.status === 401) throw new Error('UNAUTHORIZED');
             if (res.status === 403) throw new Error('FORBIDDEN');
             throw new Error('API_ERROR');
@@ -170,7 +140,6 @@ async function fetchIssues() {
         renderList();
     } catch (e) {
         console.error('Fetch error:', e);
-        // セキュリティ改善: ユーザーフレンドリーなエラーメッセージ
         els.issueList.textContent = '';
         const errorLi = document.createElement('li');
         errorLi.style.padding = '20px';
@@ -191,7 +160,6 @@ async function fetchIssues() {
 }
 
 function renderList() {
-    // パフォーマンス改善: DocumentFragmentを使用
     const fragment = document.createDocumentFragment();
     els.issueList.textContent = '';
 
@@ -246,8 +214,6 @@ function renderList() {
 
     els.issueList.appendChild(fragment);
 }
-
-// --- Editor Logic ---
 
 function handleFile(file) {
     if (!file.type.startsWith('image/')) return alert('画像のみ選択可能です');
@@ -387,8 +353,6 @@ async function closeIssue(id) {
     }
 }
 
-// --- Helpers ---
-
 function status(txt, color) {
     els.msg.textContent = txt;
     els.msg.style.display = 'block';
@@ -415,7 +379,7 @@ function loadIssueToForm(issue) {
     els.editNumber.value = issue.number;
     els.editorTitle.textContent = `作品の編集 (#${issue.number})`;
 
-    // Frontmatter parser with improved tag handling
+    // Issue 本文の先頭にある --- で囲んだ部分から、タイトル・日付・タグを読む
     const body = issue.body || '';
     const fmMatch = body.match(/---\r?\n([\s\S]+?)\r?\n---/);
     let tagsFromFrontmatter = [];
@@ -425,7 +389,6 @@ function loadIssueToForm(issue) {
         const t = fm.match(/^title:\s*(.+)$/m);
         const d = fm.match(/^date:\s*(\d{4}-\d{2}-\d{2})/m);
 
-        // Improved tags regex - handles both single and multi-line
         const tagsMatch = fm.match(/^tags:\s*\[(.+?)\]$/m) || fm.match(/tags:\s*\n((?:\s*-\s*.+\n?)+)/);
 
         els.edTitle.value = t ? t[1].trim() : issue.title;
@@ -433,10 +396,11 @@ function loadIssueToForm(issue) {
 
         if (tagsMatch) {
             if (tagsMatch[0].includes('[')) {
-                // Array format: tags: [tag1, tag2]
+                // tags: [タグ1, タグ2]
                 tagsFromFrontmatter = tagsMatch[1].split(',').map(s => s.trim()).filter(Boolean);
             } else {
-                // YAML list format: tags:\n  - tag1\n  - tag2
+                // tags:
+                //   - タグ1
                 tagsFromFrontmatter = tagsMatch[1].split('\n')
                     .map(s => s.replace(/-\s*/, '').trim())
                     .filter(Boolean);
@@ -447,16 +411,14 @@ function loadIssueToForm(issue) {
         els.edDate.value = issue.created_at ? issue.created_at.slice(0, 10) : '';
     }
 
-    // Combine tags from frontmatter and GitHub labels (excluding 'gallery')
+    // 本文のタグと Issue のラベル（gallery 以外）を重複なしでまとめる
     const tagsFromLabels = (issue.labels || [])
         .map(l => typeof l === 'string' ? l : l.name)
         .filter(name => name !== 'gallery');
 
-    // Merge and deduplicate tags
     const allTags = [...new Set([...tagsFromFrontmatter, ...tagsFromLabels])];
     els.edTags.value = allTags.join(', ');
 
-    // Image URL
     const imgMatch = body.match(/!\[.*?\]\((https:\/\/.+?)\)/);
     els.edImage.value = imgMatch ? imgMatch[1] : '';
     if (els.edImage.value) {

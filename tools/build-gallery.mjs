@@ -153,7 +153,7 @@ for (const dir of [ORG, LARGE, THUMBS]) fs.mkdirSync(dir, { recursive: true });
 try {
   const items = [...await buildLocalItems(), ...await buildIssueItems()];
   fs.writeFileSync(OUT_JSON, JSON.stringify(items, null, 2), "utf-8");
-  console.log(`✅ 完了: ${items.length} 件`);
+  console.log(`完了: ${items.length} 件`);
 } catch (e) {
   console.error(`ビルドを中止しました（images.json は変更していません）: ${e.message}`);
   process.exitCode = 1;
